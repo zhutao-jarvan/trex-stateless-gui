@@ -44,6 +44,8 @@ public class Result {
     private List<ApiVer> apiVers = new ArrayList<ApiVer>();
     @JsonIgnore
     private Map<String, Object> additionalProperties = new HashMap<String, Object>();
+    @JsonProperty("api_h")
+    private String apiH;
 
     /**
      *
@@ -80,6 +82,23 @@ public class Result {
     @JsonAnySetter
     public void setAdditionalProperty(String name, Object value) {
         this.additionalProperties.put(name, value);
+    }
+
+    /**
+     * Direct api_h for api_sync_v2 response
+     * @return The apiH
+     */
+    @JsonProperty("api_h")
+    public String getApiH() {
+        return apiH;
+    }
+
+    /**
+     * @param apiH The api_h
+     */
+    @JsonProperty("api_h")
+    public void setApiH(String apiH) {
+        this.apiH = apiH;
     }
 
 }

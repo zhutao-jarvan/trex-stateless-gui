@@ -241,7 +241,7 @@ public class ConnectionManager {
                 String apiHParam = "\"api_h\": \"" + apiH + "\"";
                 if ("".equals(parameters)) {
                     param = "{\"api_h\": \"" + apiH + "\"}";
-                } else if ("api_sync".equals(cmd)) {
+                } else if ("api_sync".equals(cmd) || "api_sync_v2".equals(cmd)) {
                     param = "{" + parameters + "}";
                 } else {
                     param = "{" + apiHParam + " , " + parameters + "}";

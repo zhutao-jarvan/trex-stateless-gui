@@ -50,9 +50,9 @@ import java.util.logging.Level;
 public class RPCMethods {
 
     private static final Logger LOG = Logger.getLogger(RPCMethods.class.getName());
-    private static final int API_VERSION_MAJOR = 4;
-    private static final int API_VERSION_MINOR = 0;
-    private static final String API_VERSION_TYPE = "core";
+    private static final int API_VERSION_MAJOR = 5;
+    private static final int API_VERSION_MINOR = 1;
+    private static final String API_VERSION_NAME = "STL";
     private HashMap connectionHandler = new HashMap();
     private final ConnectionManager serverConnectionManager = ConnectionManager.getInstance();
     private String apiH = "";
@@ -96,12 +96,32 @@ public class RPCMethods {
      */
     public void serverApiSync() {
         try {
-            String params = "\"api_vers\": [ {\"major\": " + API_VERSION_MAJOR + ",\"minor\": " + API_VERSION_MINOR + ",\"type\": \"" + API_VERSION_TYPE + "\"}]";
-            String apiSync = ConnectionManager.getInstance().sendRequest("api_sync", params);
+            String params = "\"name\": \"" + API_VERSION_NAME + "\", \"major\": " + API_VERSION_MAJOR + ", \"minor\": " + API_VERSION_MINOR;
+            String apiSync = ConnectionManager.getInstance().sendRequest("api_sync_v2", params);
             apiSync = Util.removeFirstBrackets(apiSync);
             ObjectMapper mapper = new ObjectMapper();
+
+            // Check for version mismatch error in raw response before parsing
+            if (apiSync != null && apiSync.contains("\"error\"") && apiSync.contains("Version mismatch")) {
+                // Parse server version from error message and retry with server's version
+                java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("server: '(\\d+)\\.(\\d+)', client: '(\\d+)\\.(\\d+)'");
+                java.util.regex.Matcher matcher = pattern.matcher(apiSync);
+                if (matcher.find()) {
+                    int serverMajor = Integer.parseInt(matcher.group(1));
+                    int serverMinor = Integer.parseInt(matcher.group(2));
+                    LOG.info("Version mismatch, retrying with server version: " + serverMajor + "." + serverMinor);
+                    params = "\"name\": \"" + API_VERSION_NAME + "\", \"major\": " + serverMajor + ", \"minor\": " + serverMinor;
+                    apiSync = ConnectionManager.getInstance().sendRequest("api_sync_v2", params);
+                    apiSync = Util.removeFirstBrackets(apiSync);
+                }
+            }
+
+            // api_sync_v2 returns {"result": {"api_h": "..."}}
             ApiSyncResult apiSyncResult = mapper.readValue(apiSync, ApiSyncResult.class);
-            apiH = apiSyncResult.getResult().getApiVers().get(0).getApiH();
+            Result result = apiSyncResult.getResult();
+            if (result != null && result.getApiH() != null) {
+                apiH = result.getApiH();
+            }
             serverConnectionManager.setApiH(apiH);
 
         } catch (IOException ex) {
